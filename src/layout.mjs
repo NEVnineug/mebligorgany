@@ -253,7 +253,7 @@ ${extraHead}
 <script>document.documentElement.classList.add('js');window.GORGANY={endpoint:${JSON.stringify(SITE.formEndpoint)},ga:${JSON.stringify(SITE.ga)},pixel:${JSON.stringify(SITE.pixel)},phone:${JSON.stringify(SITE.phoneView)}};</script>
 ${ld}
 </head>
-<body>
+<body class="on-dark">
 ${header(active, cats)}
 <main id="main">
 ${body}
