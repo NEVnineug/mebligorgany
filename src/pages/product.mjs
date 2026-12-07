@@ -270,7 +270,7 @@ export function productPage(p, all, cats) {
       </div>
     </div></section>`;
 
-  const faq = p.kind === 'qty' && p.faq.length ? faqBlock(p.faq, { title: `Питання про ${esc(p.short)}` }) : '';
+  const faq = p.kind === 'qty' && p.faq.length ? faqBlock(p.faq, { title: `Питання про ${esc(p.short)}`, help: false }) : '';
 
   const related = all.filter((x) => x.slug !== p.slug && (x.cat === p.cat || (p.cat === 'armchair' && x.cat === 'sofa' && x.top))).sort((a, b) => (b.top - a.top)).slice(0, 8);
   const relatedHtml = scrollerSection({ id: 'shozhi', eyebrow: 'Варто подивитися', title: p.cat === 'sofa' ? 'Інші <em>дивани</em>' : p.cat === 'bed' ? 'Інші <em>ліжка</em>' : p.cat === 'chair' ? 'Інші <em>стільці</em>' : 'Інші <em>крісла</em>', items: related, more: [catHref, 'Увесь каталог'], cls: 'psec' });

@@ -279,11 +279,12 @@ export function crumbsLd(items) {
   return { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([name, h], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE.domain + (h === '/' ? '/' : h) })) };
 }
 
-export function faqBlock(items, { eyebrow = 'Питання та відповіді', title = 'Відповідаємо на те, що питають <em>найчастіше</em>', dark = false, aside = '' } = {}) {
+export function faqBlock(items, { eyebrow = 'Питання та відповіді', title = 'Відповідаємо на те, що питають <em>найчастіше</em>', dark = false, aside = '', help = true } = {}) {
   return `<section class="section ${dark ? 'section--dark' : ''}" id="faq">
   <div class="container faq-grid">
     <div class="stack" style="--stack:1.25rem"><span class="eyebrow">${eyebrow}</span><h2 class="h2">${title}</h2>${aside}</div>
     <div class="acc">${items.map((f, i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(f.q)}<span class="pm" aria-hidden="true"></span></summary><div class="acc__body">${f.html || `<p>${esc(f.a)}</p>`}</div></details>`).join('')}</div>
+    ${help ? `<div class="card phelp faq-help"><h3 class="h4">Не знайшли відповіді?</h3><p class="small muted">Напишіть або зателефонуйте — підкажемо з моделлю, розміром і тканиною. ${SITE.hoursShort}.</p><a class="phelp__tel" href="tel:${SITE.phone}" data-contact="phone">${icon('phone')}${SITE.phoneView}</a>${messengers({ light: true })}</div>` : ''}
   </div></section>`;
 }
 export function faqLd(items) {

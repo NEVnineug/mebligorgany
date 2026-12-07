@@ -52,7 +52,7 @@ export function home({ products, cats }) {
   <div class="hero__mark" aria-hidden="true">${MARK_SVG}</div>
   <div class="container hero__grid on-dark">
     <div>
-      <span class="eyebrow">Власне виробництво в Коломиї · <span class="nowrap">з 2003 року</span></span>
+      <span class="eyebrow"><span>Власне виробництво в Коломиї · <span class="nowrap">з 2003 року</span></span></span>
       <h1 class="h1 hero__title">Меблі від виробника, <em>зроблені під ваш простір</em></h1>
       <p class="lead hero__lead">Дивани, ліжка, крісла й корпусні меблі в потрібному розмірі та тканині, а також дизайн інтер'єру під ключ. Усе виготовляємо самі й доставляємо по всій Україні.</p>
       <div class="hero__actions">
@@ -524,9 +524,16 @@ export function blogPost({ products, cats }) {
     <p>Як це відбувається: ви розповідаєте про свій простір і побут, ми підбираємо тканину та розмір, надсилаємо відеопрезентацію й фізичні зразки тканин додому, щоб ви побачили колір і відчули фактуру до замовлення. Далі виготовляємо диван під ваші розміри та дизайн, а на нього діє гарантія 24 місяці. Доставка по всій Україні.</p>
     <p>Хочете диван, який легко доглядати і який буде вам до вподоби кожного дня? Подивіться наші моделі в <a href="${link('/sofas-catalog')}">каталозі диванів</a>, наприклад <a href="${link('/kut-vinson')}">кутовий диван Вінсон</a>, або напишіть нам: підберемо тканину, розмір і модель під ваш інтер’єр.</p>
   </article>`;
+  // зміст: id для кожного h2 + оцінка часу читання з фактичної кількості слів
+  const toc = [];
+  const articleHtml = article.replace(/<h2>(.*?)<\/h2>/g, (m, t) => { const id = 'r' + (toc.length + 1); toc.push([id, t]); return `<h2 id="${id}">${t}</h2>`; });
+  const words = article.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+  const mins = Math.max(1, Math.round(words / 180));
+  const tocHtml = `<nav class="toc" aria-label="Зміст статті" data-toc><details><summary>Зміст статті <span class="muted">· ${toc.length} розділів</span></summary><ol>${toc.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join('')}</ol></details>
+      <div class="toc__cta"><p class="small muted">Не впевнені, яка тканина підійде саме вам?</p><button class="btn btn--primary btn--sm" type="button" data-lead data-lead-source="blog-toc" data-lead-title="Допоможемо обрати тканину" data-lead-sub="Розкажіть про свій побут — підберемо тканину й надішлемо взірці додому.">Підібрати тканину${icon('arrow')}</button></div></nav>`;
   const sofas = products.filter((p) => p.cat === 'sofa' && p.top);
-  const body = `<section class="phero phero--light"><div class="container phero__in">${crumbs(ci)}<div class="article" style="margin-top:1.5rem"><span class="eyebrow">Догляд за тканинами</span><h1 class="h1 phero__title" style="max-width:none;font-size:clamp(2.25rem,1.6rem + 2.6vw,3.75rem)">${esc(POST.title)}</h1></div></div></section>
-    <section class="section section--tight"><div class="container">${article}</div></section>` +
+  const body = `<section class="phero phero--light"><div class="container phero__in">${crumbs(ci)}<div class="post-head"><span class="eyebrow">Догляд за тканинами</span><h1 class="h1 phero__title" style="max-width:none;font-size:clamp(2.25rem,1.6rem + 2.6vw,3.75rem)">${esc(POST.title)}</h1><p class="post-meta">${icon('clock')}≈ ${mins} хв читання<span aria-hidden="true">·</span>Поради виробника</p></div></div></section>
+    <section class="section section--tight"><div class="container post-layout">${tocHtml}${articleHtml}</div></section>` +
     scrollerSection({ id: 'dyvany', eyebrow: 'З каталогу', title: 'Дивани, які <em>легко доглядати</em>', items: sofas, more: ['/sofas-catalog', 'Усі дивани'], cls: 'section--cream' }) +
     leadSection({ title: 'Підберемо тканину <em>під ваш побут</em>', lead: 'Надішлемо відеопрезентацію й зразки тканин додому, щоб ви побачили колір і відчули фактуру до замовлення.', source: 'blog-form', fields: ['name', 'phone', 'comment'], button: 'Отримати консультацію' });
   return {

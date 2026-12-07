@@ -532,11 +532,10 @@
   });
 
   /* ---------------- навігація розділами товару ---------------- */
-  var pnav = $('[data-pnav]');
-  if (pnav) {
+  $$('[data-pnav],[data-toc]').forEach(function (pnav) {
     var pLinks = $$('a[href^="#"]', pnav);
     var pTargets = pLinks.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
-    var pList = $('ul', pnav), pCur = -1, pTick = false;
+    var pList = $('ul,ol', pnav), pCur = -1, pTick = false;
     var spy = function () {
       pTick = false;
       var cur = -1, line = (parseInt(getComputedStyle(document.documentElement).scrollPaddingTop, 10) || 100) + 8;
@@ -548,7 +547,14 @@
     };
     on(window, 'scroll', function () { if (!pTick) { pTick = true; requestAnimationFrame(spy); } }, { passive: true });
     spy();
-  }
+  });
+  /* зміст статті: на десктопі завжди розгорнутий, на мобільному — згортається після переходу */
+  $$('[data-toc] details').forEach(function (d) {
+    var mq = window.matchMedia('(min-width: 1100px)');
+    var sync = function () { if (mq.matches) d.open = true; };
+    sync(); if (mq.addEventListener) mq.addEventListener('change', sync);
+    $$('a', d).forEach(function (a) { on(a, 'click', function () { if (!mq.matches) d.open = false; }); });
+  });
 
   /* ---------------- було / стало ---------------- */
   $$('[data-ba]').forEach(function (ba) {
