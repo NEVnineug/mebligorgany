@@ -247,7 +247,7 @@ ${robots ? `<meta name="robots" content="${robots}">` : ''}
 <link rel="icon" href="${asset('favicon-32.png')}" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="${asset('apple-touch-icon.png')}">
 <link rel="preload" href="${asset('fonts/manrope-cyrillic-wght-normal.woff2')}" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="${asset('fonts/playfair-display-cyrillic-wght-normal.woff2')}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${asset('fonts/kyivtype-sans-medium.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${asset('css/main.css')}?v=${BUILD_ID}">
 ${extraHead}
 <script>document.documentElement.classList.add('js');window.GORGANY={endpoint:${JSON.stringify(SITE.formEndpoint)},ga:${JSON.stringify(SITE.ga)},pixel:${JSON.stringify(SITE.pixel)},phone:${JSON.stringify(SITE.phoneView)}};</script>

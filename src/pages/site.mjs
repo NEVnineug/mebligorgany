@@ -52,7 +52,7 @@ export function home({ products, cats }) {
   <div class="hero__mark" aria-hidden="true">${MARK_SVG}</div>
   <div class="container hero__grid on-dark">
     <div>
-      <span class="eyebrow">Власне виробництво в Коломиї · з 2003 року</span>
+      <span class="eyebrow">Власне виробництво в Коломиї · <span class="nowrap">з 2003 року</span></span>
       <h1 class="h1 hero__title">Меблі від виробника, <em>зроблені під ваш простір</em></h1>
       <p class="lead hero__lead">Дивани, ліжка, крісла й корпусні меблі в потрібному розмірі та тканині, а також дизайн інтер'єру під ключ. Усе виготовляємо самі й доставляємо по всій Україні.</p>
       <div class="hero__actions">
