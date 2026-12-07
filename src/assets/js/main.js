@@ -340,7 +340,7 @@
   var calc = $('[data-calc]');
   if (calc) {
     var cfg = JSON.parse($('[data-calc-config]', calc).textContent);
-    var totalEl = $('[data-calc-total]', calc), unitEl = $('[data-calc-unit]', calc), stickyEl = $('[data-sticky-total]');
+    var totalEl = $('[data-calc-total]', calc), unitEl = $('[data-calc-unit]', calc), stickyEls = $$('[data-sticky-total]');
     var qtyIn = $('[data-qty-input]', calc), hint = $('[data-qty-hint]', calc);
     var state = {};
     var getQty = function () { var q = parseInt(qtyIn && qtyIn.value, 10); return isNaN(q) || q < 1 ? 1 : Math.min(q, 99); };
@@ -390,7 +390,7 @@
       }
       if (totalEl) { totalEl.textContent = uah(total); bump(totalEl); }
       if (unitEl) unitEl.textContent = uah(unit);
-      if (stickyEl) stickyEl.textContent = uah(total);
+      stickyEls.forEach(function (el) { el.textContent = uah(total); });
       lines.push('Орієнтовна вартість: ' + uah(total));
       state.lines = lines;
     };
@@ -530,6 +530,25 @@
     var wrap = b.closest('.container').querySelector('[data-more-wrap]');
     on(b, 'click', function () { $$('[data-more-item]', wrap).forEach(function (el) { el.hidden = false; }); b.parentNode.remove(); });
   });
+
+  /* ---------------- навігація розділами товару ---------------- */
+  var pnav = $('[data-pnav]');
+  if (pnav) {
+    var pLinks = $$('a[href^="#"]', pnav);
+    var pTargets = pLinks.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+    var pList = $('ul', pnav), pCur = -1, pTick = false;
+    var spy = function () {
+      pTick = false;
+      var cur = -1, line = (parseInt(getComputedStyle(document.documentElement).scrollPaddingTop, 10) || 100) + 8;
+      pTargets.forEach(function (t, i) { if (t && t.getBoundingClientRect().top - line <= 0) cur = i; });
+      if (cur === pCur) return;
+      pCur = cur;
+      pLinks.forEach(function (a, i) { a.classList.toggle('is-active', i === cur); if (i === cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+      if (cur >= 0 && pList.scrollWidth > pList.clientWidth) pList.scrollTo({ left: pLinks[cur].offsetLeft - 16, behavior: reduced ? 'auto' : 'smooth' });
+    };
+    on(window, 'scroll', function () { if (!pTick) { pTick = true; requestAnimationFrame(spy); } }, { passive: true });
+    spy();
+  }
 
   /* ---------------- було / стало ---------------- */
   $$('[data-ba]').forEach(function (ba) {

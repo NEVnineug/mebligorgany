@@ -73,8 +73,8 @@ export function customBand({ title = 'Не знайшли <em>ту саму</em>
 export function orderTerms() {
   return `<ol class="order-terms">${ORDER_TERMS.map((t) => `<li><div><b>${esc(t.t)}</b><p>${esc(t.d)}</p></div></li>`).join('')}</ol>`;
 }
-export function prepayGrid() {
-  return `<div class="prepay">${PREPAY.map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join('')}</div>`;
+export function prepayGrid(current = '') {
+  return `<div class="prepay">${PREPAY.map(([k, v]) => `<div${k === current ? ' class="is-current" aria-current="true"' : ''}><b>${v}</b>${k}</div>`).join('')}</div>`;
 }
 export function deliveryHtml() {
   return `<p>${esc(DELIVERY.intro)}</p><ul>${DELIVERY.ways.map((w) => `<li>${esc(w)}</li>`).join('')}</ul><p>${esc(DELIVERY.terms)}</p><p>${esc(DELIVERY.price)}</p>`;

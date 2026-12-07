@@ -1,5 +1,5 @@
 // Сторінка товару: дивани, ліжка (калькулятор опцій), крісла, стільці (калькулятор кількості)
-import { SITE, IMAGES, esc, fmt, uah, link, img, icon, arrow, imgUrl, absImg } from '../lib.mjs';
+import { SITE, IMAGES, esc, fmt, uah, link, img, icon, arrow, imgUrl, absImg, messengers } from '../lib.mjs';
 import { crumbs, crumbsLd, faqBlock, faqLd, leadSection } from '../layout.mjs';
 import { typeOf, CAT_PAGE, PREPAY_FOR, orderTerms, prepayGrid, deliveryHtml, monoNote, scrollerSection } from '../components.mjs';
 import { SOFTNESS } from '../content.mjs';
@@ -144,7 +144,14 @@ function softnessCard(s) {
   </div>`;
 }
 
-const lbButtons = (ids, sizes) => ids.map((id) => `<button type="button" data-lb-src="${imgUrl(id)}" data-lb-cap="${esc(IMAGES[id]?.alt.replace(/\s+/g, ' ') || '')}" aria-label="Збільшити фото">${img(id, { sizes })}</button>`).join('');
+// рівна сітка фото: без «дірок», зайве ховаємо під «Показати ще»
+function photoGrid(ids, sizes) {
+  const n = ids.length;
+  const cols = n <= 2 ? n : n % 3 === 0 && n <= 9 ? 3 : 4;
+  const visible = cols === 4 && n > 4 ? Math.min(8, Math.floor(n / 4) * 4) : n;
+  const items = ids.map((id, i) => `<button class="pgrid__item" type="button"${i >= visible ? ' data-more-item hidden' : ''} data-lb-src="${imgUrl(id)}" data-lb-cap="${esc(IMAGES[id]?.alt.replace(/\s+/g, ' ') || '')}" aria-label="Збільшити фото">${img(id, { sizes })}</button>`).join('');
+  return `<div class="pgrid pgrid--${cols}" data-lb-group data-more-wrap>${items}</div>${n > visible ? `<div class="center mt-3"><button class="btn btn--ghost" type="button" data-more>Показати ще ${n - visible} фото</button></div>` : ''}`;
+}
 
 export function productPage(p, all, cats) {
   const [catHref, catTitle] = CAT_PAGE[p.cat];
@@ -153,107 +160,120 @@ export function productPage(p, all, cats) {
   const soft = p.kind === 'options' ? parseSoftness(p.softness) : null;
   const unit = p.cat === 'chair' ? ' за шт.' : '';
 
-  const badges = [['factory', 'Власне виробництво'], ['shield', 'Гарантія 24 міс.'], p.kind === 'options' ? ['ruler', 'Індивідуальні розміри'] : ['clock', 'Виготовлення 30 днів'], ['truck', 'Доставка по Україні']];
+  const prepay = PREPAY_FOR(p);
+  const trust = [
+    ['factory', 'Власне виробництво', 'Коломия, з 2003 року'],
+    ['shield', 'Гарантія 24 місяці', 'і сервіс після неї'],
+    p.kind === 'options' ? ['ruler', 'Індивідуальні розміри', 'під ваш простір'] : ['clock', 'Виготовлення 30 днів', 'у вибраній тканині'],
+    ['truck', 'Доставка по Україні', 'фото й відео перед відправкою'],
+  ];
 
-  const head = `<section class="section section--tight" style="padding-top:0">
+  const head = `<section class="phead">
   <div class="container">
     ${crumbs(crumbItems)}
     <div class="product">
       ${gallery(p)}
       <div class="pinfo">
-        <span class="pinfo__type">${typeOf(p)}${p.top ? ' · хіт продажів' : ''}</span>
+        <span class="pinfo__type">${typeOf(p)}${p.top ? ' · <span class="pinfo__hit">хіт продажів</span>' : ''}</span>
         <h1>${esc(p.name)}</h1>
         <p class="pinfo__sub">${esc(p.subtitle)}</p>
-        <p class="pinfo__from"><span>від</span> <b>${uah(p.priceFrom)}</b>${unit ? `<span>${unit}</span>` : ''}${PREPAY_FOR(p) ? `<span class="muted"> · завдаток ${uah(PREPAY_FOR(p))}, решта після доставки</span>` : ''}</p>
-        <div class="pinfo__badges">${badges.map(([i, t]) => `<span class="badge">${icon(i)}${t}</span>`).join('')}</div>
+        <div class="pinfo__price"><span class="pinfo__from"><small>від</small> <b>${uah(p.priceFrom)}</b>${unit ? `<small>${unit}</small>` : ''}</span>${prepay ? `<span class="pinfo__pay">завдаток ${uah(prepay)} · решта після доставки</span>` : ''}</div>
         ${p.kind === 'options' ? calcOptions(p) : calcQty(p)}
-        <div class="pperks"><div><b>24 міс.</b>гарантія</div><div><b>з 2003</b>виробляємо меблі</div><div><b>вся Україна</b>доставка</div></div>
+        <ul class="ptrust">${trust.map(([i, t, d]) => `<li>${icon(i)}<span><b>${t}</b>${d}</span></li>`).join('')}</ul>
         ${monoNote()}
       </div>
     </div>
   </div></section>`;
 
-  // ---- опис ----
+  // ---- схема розмірів (картка) ----
+  const dimsCard = p.dims.length ? `<div class="card pdims" id="rozmiry">
+      <div class="pdims__head"><h3 class="h4">Габарити</h3><span class="small muted">${icon('zoom')}натисніть, щоб збільшити</span></div>
+      <p class="small muted">${p.kind === 'options' ? 'Розміри на схемі — для стандартного виконання. Виготовимо в інших розмірах під ваш простір.' : 'Розміри на схемі — для стандартного виконання моделі.'}</p>
+      <div class="pdims__grid${p.dims.length > 1 ? ' pdims__grid--2' : ''}" data-lb-group>${p.dims.map((id) => `<button class="dims" type="button" data-lb-src="${imgUrl(id)}" data-lb-cap="${esc(IMAGES[id].alt.replace(/\s+/g, ' '))}" aria-label="Збільшити схему розмірів">${img(id, { sizes: '(min-width: 1024px) 40vw, 100vw' })}</button>`).join('')}</div>
+    </div>` : '';
+
+  // ---- опис + характеристики + розміри ----
   let about = '';
   if (p.kind === 'options') {
-    const specs = d.specs.filter(([k]) => !/^Розміри$/i.test(k) || true);
-    about = `<section class="section section--cream" id="opys">
-    <div class="container ptabs">
-      <div class="stack" style="--stack:1.25rem">
+    about = `<section class="psec section--cream" id="opys">
+    <div class="container pabout">
+      <div class="pabout__main">
         <span class="eyebrow">Про модель</span>
         <h2 class="h2">${esc(p.short)}: <em>що варто знати</em></h2>
         <div class="rich">${d.intro.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
-        ${d.perks.length ? `<h3 class="h4 mt-3">${esc(d.perksTitle)}</h3><div class="rich"><ul>${d.perks.map((x) => `<li>${x.b ? `<b>${esc(x.b)}.</b> ` : ''}${esc(x.t)}</li>`).join('')}</ul></div>` : ''}
-      </div>
-      <div class="stack" style="--stack:1.25rem">
-        ${specs.length ? `<div class="card"><h3 class="h4">Основні характеристики</h3>${specTable(specs)}</div>` : ''}
+        ${d.perks.length ? `<div class="pperks-list"><h3 class="h4">${esc(d.perksTitle)}</h3><div class="rich"><ul>${d.perks.map((x) => `<li>${x.b ? `<b>${esc(x.b)}.</b> ` : ''}${esc(x.t)}</li>`).join('')}</ul></div></div>` : ''}
         ${soft ? softnessCard(soft) : ''}
+      </div>
+      <div class="pabout__side">
+        ${d.specs.length ? `<div class="card" id="harakterystyky"><h3 class="h4">Характеристики</h3>${specTable(d.specs)}</div>` : ''}
+        ${dimsCard}
       </div>
     </div></section>`;
   } else {
-    about = `<section class="section section--cream" id="opys">
-    <div class="container ptabs">
-      <div class="stack" style="--stack:1.25rem">
+    about = `<section class="psec section--cream" id="opys">
+    <div class="container pabout">
+      <div class="pabout__main">
         <span class="eyebrow">Про модель</span>
         <h2 class="h2">${esc(p.introTitle || p.short)}</h2>
         <div class="rich">${p.intro.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
-        ${p.features.length ? `<div class="cards mt-3" style="grid-template-columns:1fr">${p.features.map((f) => `<div class="card"><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p></div>`).join('')}</div>` : ''}
+        ${p.features.length ? `<ul class="pfeat">${p.features.map((f) => `<li><b>${esc(f.title)}</b><p>${esc(f.text)}</p></li>`).join('')}</ul>` : ''}
+        ${dimsCard}
       </div>
-      <div class="stack" style="--stack:1.25rem">
-        ${p.specs.length ? `<div class="card"><h3 class="h4">Характеристики</h3>${specTable(p.specs)}</div>` : ''}
+      <div class="pabout__side">
+        ${p.specs.length ? `<div class="card" id="harakterystyky"><h3 class="h4">Характеристики</h3>${specTable(p.specs)}</div>` : ''}
         ${p.review ? `<a class="link" href="${p.review}" target="_blank" rel="noopener">Дивитись відгук ${icon('arrowUR')}</a>` : ''}
       </div>
     </div></section>`;
   }
 
-  // ---- розміри та ракурси ----
-  const dims = p.dims.length ? `<section class="section section--tight" id="rozmiry">
+  // ---- фото: інтер'єри або ракурси ----
+  const photoSizes = '(min-width: 1240px) 25vw, (min-width: 760px) 33vw, 50vw';
+  let photos = '';
+  if (p.interior.length) {
+    photos = `<section class="psec" id="foto">
     <div class="container">
-      ${p.views.length ? `<div class="section-head"><span class="eyebrow">Розміри й ракурси</span><h2 class="h2">${esc(p.viewsTitle || `${p.short} з усіх боків`)}</h2>${p.viewsText ? `<p class="lead">${esc(p.viewsText)}</p>` : ''}</div>` : `<div class="section-head"><span class="eyebrow">Розміри</span><h2 class="h2">Габарити моделі</h2><p class="lead">${p.kind === 'options' ? 'Розміри на схемі — для стандартного виконання. Виготовимо в інших розмірах під ваш простір.' : 'Розміри на схемі — для стандартного виконання моделі.'}</p></div>`}
-      <div class="grid" style="--gap:1rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))" data-lb-group>
-        ${p.dims.map((id) => `<button class="dims" type="button" data-lb-src="${imgUrl(id)}" data-lb-cap="${esc(IMAGES[id].alt.replace(/\s+/g, ' '))}" aria-label="Збільшити схему розмірів">${img(id, { sizes: '(min-width: 1024px) 45vw, 100vw' })}</button>`).join('')}
-      </div>
-      ${p.views.length ? `<div class="views mt-3" data-lb-group>${p.views.map((id) => `<figure data-lb-src="${imgUrl(id)}" tabindex="0" role="button" aria-label="Збільшити фото">${img(id, { sizes: '(min-width: 1100px) 16vw, 45vw' })}<figcaption>${esc(IMAGES[id].alt.replace(p.name, '').replace(/^[,\s]+/, '') || p.short)}</figcaption></figure>`).join('')}</div>` : ''}
-    </div></section>` : '';
-
-  // ---- інтер'єри / колаж ----
-  const interior = p.interior.length ? `<section class="section" id="interiery">
-    <div class="container">
-      <div class="section-head section-head--row"><div class="stack" style="--stack:1rem"><span class="eyebrow">Реальні фото</span><h2 class="h2">${esc(p.short)} <em>в інтер'єрах</em></h2><p class="lead">Фото виготовлених нами меблів. Колір і тканину підберемо під ваш простір.</p></div>
+      <div class="section-head section-head--row"><div class="stack" style="--stack:1rem"><span class="eyebrow">Реальні фото · ${p.interior.length}</span><h2 class="h2">${esc(p.short)} <em>в інтер'єрах</em></h2><p class="lead">Фото виготовлених нами меблів. Колір і тканину підберемо під ваш простір.</p></div>
       <button class="btn btn--dark" type="button" data-lead data-lead-source="interior" data-lead-title="Хочу ${esc(p.short)} у своєму інтер'єрі" data-lead-sub="Підберемо розмір і тканину під вашу кімнату. Можете додати фото кімнати в месенджері.">Підібрати під мій інтер'єр ${arrow()}</button></div>
-      <div class="masonry ${p.interior.length > 8 ? 'masonry--4' : ''}" data-lb-group data-more-wrap>${lbButtons(p.interior, '(min-width: 1240px) 25vw, (min-width: 900px) 33vw, 50vw').split('</button>').filter(Boolean).map((b, i) => (i >= 8 ? b.replace('<button type="button"', '<button type="button" data-more-item hidden') : b) + '</button>').join('')}</div>
-      ${p.interior.length > 8 ? `<div class="center mt-3"><button class="btn btn--ghost" type="button" data-more>Показати всі ${p.interior.length} фото</button></div>` : ''}
-    </div></section>` : '';
-  const collage = p.collage.length ? `<section class="section section--dark" id="nestandart">
+      ${photoGrid(p.interior, photoSizes)}
+    </div></section>`;
+  } else if (p.views.length) {
+    photos = `<section class="psec" id="foto">
+    <div class="container">
+      <div class="section-head"><span class="eyebrow">Ракурси</span><h2 class="h2">${esc(p.viewsTitle || `${p.short} з усіх боків`)}</h2>${p.viewsText ? `<p class="lead">${esc(p.viewsText)}</p>` : ''}</div>
+      <div class="views views--${Math.min(p.views.length, 6)}" data-lb-group>${p.views.map((id) => `<figure data-lb-src="${imgUrl(id)}" tabindex="0" role="button" aria-label="Збільшити фото">${img(id, { sizes: '(min-width: 1100px) 20vw, 45vw' })}<figcaption>${esc(IMAGES[id].alt.replace(p.name, '').replace(/^[,\s]+/, '') || p.short)}</figcaption></figure>`).join('')}</div>
+    </div></section>`;
+  }
+  const collage = p.collage.length ? `<section class="psec section--dark" id="nestandart">
     <div class="container">
       <div class="section-head section-head--row"><div class="stack" style="--stack:1rem"><span class="eyebrow">Нестандартні рішення</span><h2 class="h2">${esc((p.collageTitle || '').replace(/\s*!$/, '!').replace(/\s+/g, ' ')) || `Нестандартний ${esc(p.short)}`}</h2><p class="lead">Інші розміри, тканини та конфігурації цієї моделі, які ми вже виготовили.</p></div>
       <button class="btn btn--primary" type="button" data-lead data-lead-source="collage" data-lead-title="Нестандартний ${esc(p.short)}" data-lead-sub="Опишіть бажаний розмір чи конфігурацію — порахуємо вартість.">Обговорити свій варіант ${arrow()}</button></div>
-      <div class="masonry masonry--4" data-lb-group>${lbButtons(p.collage, '(min-width: 1240px) 25vw, (min-width: 900px) 33vw, 50vw')}</div>
+      ${photoGrid(p.collage, photoSizes)}
     </div></section>` : '';
 
   // ---- умови ----
-  const prepay = PREPAY_FOR(p);
-  const terms = `<section class="section${p.collage.length ? '' : ' section--cream'}" id="umovy">
-    <div class="container faq-grid">
-      <div class="stack" style="--stack:1.25rem">
-        <span class="eyebrow">Замовлення й доставка</span>
-        <h2 class="h2">Прозоро: від <em>завдатку</em> до доставки</h2>
-        <p class="lead">${prepay ? `Для запуску у виробництво — фіксований завдаток ${uah(prepay)}. ` : ''}Решту оплачуєте після отримання меблів.</p>
-        ${prepayGrid()}
-      </div>
-      <div class="acc">
-        <details open><summary>Як ми працюємо з замовленням<span class="pm" aria-hidden="true"></span></summary><div class="acc__body">${orderTerms()}</div></details>
-        <details><summary>Доставка по Україні<span class="pm" aria-hidden="true"></span></summary><div class="acc__body rich">${deliveryHtml()}</div></details>
-        <details><summary>Гарантія та обслуговування<span class="pm" aria-hidden="true"></span></summary><div class="acc__body"><p>Гарантія на меблі — 24 місяці з моменту покупки. Ми залишаємося поруч і після завершення гарантійного терміну: обслуговуємо меблі власного виробництва.</p></div></details>
-        <details><summary>Як обрати тканину<span class="pm" aria-hidden="true"></span></summary><div class="acc__body"><p>Надсилаємо відеопрезентацію та взірці тканини додому, щоб ви побачили колір і відчули фактуру до замовлення. Взірці також можна переглянути в нашому <a href="${SITE.social.telegram}" target="_blank" rel="noopener" style="text-decoration:underline">Telegram-каналі</a>.</p></div></details>
-        <details><summary>Оплата частинами<span class="pm" aria-hidden="true"></span></summary><div class="acc__body"><p>Доступна безвідсоткова покупка частинами з monobank. Щоб скористатися послугою, напишіть менеджеру.</p></div></details>
+  const curType = typeOf(p);
+  const terms = `<section class="psec${p.collage.length ? ' section--cream' : ''}" id="umovy">
+    <div class="container">
+      <div class="section-head"><span class="eyebrow">Замовлення й доставка</span><h2 class="h2">Прозоро: від <em>завдатку</em> до доставки</h2><p class="lead">${prepay ? `Для запуску у виробництво — фіксований завдаток ${uah(prepay)}. ` : ''}Решту оплачуєте після отримання меблів.</p></div>
+      <div class="pterms">
+        <div class="card"><h3 class="h4">Як ми працюємо з замовленням</h3>${orderTerms()}</div>
+        <div class="pterms__side">
+          <div class="card"><h3 class="h4">Фіксований завдаток</h3><p class="small muted">Вноситься на офіційні реквізити компанії. Решта — після отримання меблів.</p>${prepayGrid(curType)}</div>
+          <div class="acc">
+            <details><summary>Доставка по Україні<span class="pm" aria-hidden="true"></span></summary><div class="acc__body rich">${deliveryHtml()}</div></details>
+            <details><summary>Гарантія та обслуговування<span class="pm" aria-hidden="true"></span></summary><div class="acc__body"><p>Гарантія на меблі — 24 місяці з моменту покупки. Ми залишаємося поруч і після завершення гарантійного терміну: обслуговуємо меблі власного виробництва.</p></div></details>
+            <details><summary>Як обрати тканину<span class="pm" aria-hidden="true"></span></summary><div class="acc__body"><p>Надсилаємо відеопрезентацію та взірці тканини додому, щоб ви побачили колір і відчули фактуру до замовлення. Взірці також можна переглянути в нашому <a href="${SITE.social.telegram}" target="_blank" rel="noopener" style="text-decoration:underline">Telegram-каналі</a>.</p></div></details>
+            <details><summary>Оплата частинами<span class="pm" aria-hidden="true"></span></summary><div class="acc__body"><p>Доступна безвідсоткова покупка частинами з monobank. Щоб скористатися послугою, напишіть менеджеру.</p></div></details>
+          </div>
+          <div class="card phelp"><h3 class="h4">Залишилися питання?</h3><p class="small muted">Підкажемо з розміром, тканиною й доставкою. ${SITE.hoursShort}.</p><a class="phelp__tel" href="tel:${SITE.phone}" data-contact="phone">${icon('phone')}${SITE.phoneView}</a>${messengers({ light: true })}</div>
+        </div>
       </div>
     </div></section>`;
 
   const faq = p.kind === 'qty' && p.faq.length ? faqBlock(p.faq, { title: `Питання про ${esc(p.short)}` }) : '';
 
   const related = all.filter((x) => x.slug !== p.slug && (x.cat === p.cat || (p.cat === 'armchair' && x.cat === 'sofa' && x.top))).sort((a, b) => (b.top - a.top)).slice(0, 8);
-  const relatedHtml = scrollerSection({ id: 'shozhi', eyebrow: 'Варто подивитися', title: p.cat === 'sofa' ? 'Інші <em>дивани</em>' : p.cat === 'bed' ? 'Інші <em>ліжка</em>' : p.cat === 'chair' ? 'Інші <em>стільці</em>' : 'Інші <em>крісла</em>', items: related, more: [catHref, 'Увесь каталог'], cls: 'section--tight' });
+  const relatedHtml = scrollerSection({ id: 'shozhi', eyebrow: 'Варто подивитися', title: p.cat === 'sofa' ? 'Інші <em>дивани</em>' : p.cat === 'bed' ? 'Інші <em>ліжка</em>' : p.cat === 'chair' ? 'Інші <em>стільці</em>' : 'Інші <em>крісла</em>', items: related, more: [catHref, 'Увесь каталог'], cls: 'psec' });
 
   const lead = leadSection({
     id: 'zayavka', eyebrow: 'Безкоштовна консультація', title: `Порахуємо ${esc(p.short)} <em>під ваш простір</em>`,
@@ -261,9 +281,16 @@ export function productPage(p, all, cats) {
     source: 'product-form', fields: ['name', 'phone', 'comment'], button: 'Отримати розрахунок', o: { commentPh: 'Розмір, тканина, колір або інші побажання', productName: p.name },
   });
 
+  // ---- навігація розділами ----
+  const navItems = [['opys', 'Опис'], ['harakterystyky', 'Характеристики'], p.dims.length && ['rozmiry', 'Розміри'], photos && ['foto', p.interior.length ? `Фото <sup>${p.interior.length}</sup>` : 'Ракурси'], collage && ['nestandart', 'Нестандартні'], ['umovy', 'Оплата й доставка'], faq && ['faq', 'Питання'], ['shozhi', 'Схожі моделі']].filter(Boolean);
+  const pnav = `<nav class="pnav" aria-label="Розділи сторінки" data-pnav><div class="container pnav__in">
+    <ul>${navItems.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join('')}</ul>
+    <div class="pnav__buy"><span><small>${esc(p.short)}</small><b data-sticky-total>від ${uah(p.priceFrom)}${unit}</b></span><button class="btn btn--primary btn--sm" type="button" data-lead data-lead-calc data-lead-source="pnav-buy" data-lead-title="Замовлення: ${esc(p.name)}">Замовити</button></div>
+  </div></nav>`;
+
   const sticky = `<div class="sticky-buy" data-sticky-buy><div><small>${esc(p.short)}</small><b data-sticky-total>від ${uah(p.priceFrom)}${unit}</b></div><button class="btn btn--primary btn--sm" type="button" data-lead data-lead-calc data-lead-source="sticky-buy" data-lead-title="Замовлення: ${esc(p.name)}">Замовити</button></div>`;
 
-  const body = head + about + dims + interior + collage + terms + faq + relatedHtml + lead + sticky;
+  const body = head + pnav + about + photos + collage + terms + faq + relatedHtml + lead + sticky;
 
   const jsonld = [
     {
