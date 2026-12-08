@@ -554,6 +554,9 @@ export function notFound({ cats }) {
     <h1 class="h1">Такої сторінки <em>немає</em></h1>
     <p class="lead" style="margin-inline:auto">Можливо, її перемістили. Перейдіть до каталогу або напишіть нам — допоможемо знайти потрібне.</p>
     <div class="flex" style="justify-content:center"><a class="btn btn--primary btn--lg" href="${link('/catalog')}">До каталогу${arrow()}</a><a class="btn btn--ghost btn--lg" href="${link('/')}">На головну</a></div>
+    <div class="nf-cats">${cats.map((c) => `<a class="dd-card" href="${link(c.href)}">${img(c.img, { sizes: '(min-width: 900px) 220px, 45vw', alt: '' })}<div><b>${esc(c.title)}</b><span>${esc(c.meta)}</span></div></a>`).join('')}</div>
+    <p class="muted small">Або напишіть нам — підкажемо: ${SITE.hoursShort}</p>
+    ${messengers()}
   </div></section>`;
   return { title: 'Сторінку не знайдено | Горгани', description: 'Сторінку не знайдено. Перейдіть до каталогу меблів Горгани.', canonical: '/404', active: '', body, cats, robots: 'noindex' };
 }

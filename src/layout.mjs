@@ -84,8 +84,11 @@ export function header(active, cats) {
     <div class="drawer__foot">
       <a class="phone" href="tel:${SITE.phone}" data-contact="phone">${SITE.phoneView}</a>
       <span class="muted small">${SITE.hoursShort}</span>
-      <button class="btn btn--primary btn--block" type="button" data-lead data-lead-source="drawer" data-lead-title="Безкоштовна консультація">Залишити заявку</button>
       ${messengers({ compact: false })}
+    </div>
+    <div class="drawer__sticky">
+      <a class="drawer__call" href="tel:${SITE.phone}" data-contact="phone" aria-label="Подзвонити ${SITE.phoneView}">${icon('phone')}</a>
+      <button class="btn btn--primary btn--block" type="button" data-lead data-lead-source="drawer" data-lead-title="Безкоштовна консультація">Залишити заявку${icon('arrow')}</button>
     </div>
   </div>
 </div>`;
