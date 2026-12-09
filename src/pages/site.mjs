@@ -546,17 +546,117 @@ import { IMAGES } from '../lib.mjs';
 const imgAlt = (id) => (IMAGES[id]?.alt || '').replace(/\s+/g, ' ');
 
 // =====================================================================
-// 404
 // =====================================================================
+// 404 — «креслення» дивана, де на подушках написано 404, а «0» з’їхала
+// =====================================================================
+const NF_CSS = `
+.gn404{position:relative;overflow:hidden;padding-block:clamp(2.5rem,1.5rem + 4vw,5.5rem) clamp(3rem,2rem + 4vw,6rem);background:radial-gradient(70% 60% at 78% 30%,rgba(246,161,44,.08) 0%,transparent 70%)}
+.gn404__grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(2rem,4vw,4.5rem);align-items:center}
+.gn404__text{display:grid;justify-items:start;gap:1.1rem}
+.gn404 .h1{font-size:clamp(2rem,1.4rem + 2.6vw,3.5rem)}
+.gn404 .lead{max-width:46ch}
+.gn404__cta{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:.35rem}
+.gn404__call{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .6rem;margin-top:.4rem;color:var(--muted);font-size:var(--fs-sm)}
+.gn404__call .ico{width:18px;height:18px;color:var(--amber)}
+.gn404__call a{color:var(--text);font-weight:700;font-size:1.0625rem;white-space:nowrap}
+.gn404__call a:hover{color:var(--amber)}
+.gn404__hours{flex-basis:100%;padding-left:calc(18px + .6rem);font-size:var(--fs-xs)}
+.gn404 .msgs{margin-top:0}
+.gn404__art{position:relative;width:100%;max-width:640px;justify-self:center}
+.gn404__sheet{position:relative;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--cream);box-shadow:var(--shadow-lg);overflow:hidden}
+.gn404__sheet svg{display:block;width:100%;height:auto}
+.gn404__draw{stroke-dasharray:1400;stroke-dashoffset:1400;animation:gn404Draw 2.2s var(--ease) .2s forwards}
+.gn404__fade{opacity:0;animation:gn404Fade .8s ease 1.6s forwards}
+.gn404__zero{transform-box:fill-box;transform-origin:50% 0;animation:gn404Sway 4.5s ease-in-out 2s infinite}
+.gn404__ghost{animation:gn404Ants 1.4s linear infinite}
+.gn404__pencil{animation:gn404Pencil 3.2s ease-in-out infinite}
+.gn404__more{margin-top:clamp(2.5rem,4vw,4rem);display:grid;gap:1rem}
+.gn404__label{font-size:.75rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.gn404 .nf-cats{max-width:none;margin-top:0}
+.gn404__links{display:flex;flex-wrap:wrap;gap:.5rem}
+.gn404__links a{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:0 1.1rem;border-radius:999px;border:1px solid rgba(255,255,255,.18);font-weight:700;font-size:.875rem;transition:background-color .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease)}
+.gn404__links a:hover{background:var(--light);color:var(--ink);border-color:var(--light)}
+.gn404__links .ico{width:18px;height:18px}
+@keyframes gn404Draw{to{stroke-dashoffset:0}}
+@keyframes gn404Fade{to{opacity:1}}
+@keyframes gn404Sway{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(-4deg)}}
+@keyframes gn404Ants{to{stroke-dashoffset:-16}}
+@keyframes gn404Pencil{0%,100%{transform:translate(0,0)}50%{transform:translate(-10px,4px)}}
+@media (max-width:960px){.gn404__grid{grid-template-columns:1fr}.gn404__art{order:-1;max-width:560px}}
+@media (max-width:560px){.gn404__cta .btn{flex:1 1 100%}.gn404__tb,.gn404__note{display:none}}
+@media (prefers-reduced-motion:reduce){.gn404 *{animation:none!important;transition:none!important}.gn404__draw{stroke-dashoffset:0}.gn404__fade{opacity:1}.gn404__zero{transform:rotate(-7deg)}}
+`.replace(/\n/g, '');
+
+const NF_ART = `<svg viewBox="0 0 600 420" aria-hidden="true" focusable="false">
+<defs>
+<pattern id="gn404Grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#f1d1af" stroke-opacity=".06"/></pattern>
+<pattern id="gn404Grid5" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="#f1d1af" stroke-opacity=".1"/></pattern>
+<linearGradient id="gn404Cush" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#323235"/><stop offset="1" stop-color="#252527"/></linearGradient>
+</defs>
+<rect width="600" height="420" fill="url(#gn404Grid)"/><rect width="600" height="420" fill="url(#gn404Grid5)"/>
+<path d="M0 214 L58 166 L92 188 L150 120 L196 168 L232 140 L300 92 L352 150 L388 128 L446 176 L492 136 L548 178 L600 150" fill="none" stroke="#f6a12c" stroke-opacity=".22" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M276 110 L300 92 L322 118" fill="none" stroke="#f6a12c" stroke-opacity=".35" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="gn404__fade" font-family="Manrope,system-ui,sans-serif">
+<path d="M90 58V82M510 58V82M90 70H510" stroke="#f6a12c" stroke-width="1.4"/>
+<path d="M90 70l10-4v8zM510 70l-10-4v8z" fill="#f6a12c"/>
+<rect x="262" y="58" width="76" height="24" rx="4" fill="#19191b"/>
+<text x="300" y="75" text-anchor="middle" fill="#f6a12c" font-size="15" font-weight="800" letter-spacing=".06em">404 см</text>
+</g>
+<g fill="none" stroke="#f1d1af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path class="gn404__draw" d="M140 250V146a22 22 0 0 1 22-22h276a22 22 0 0 1 22 22V250"/>
+<path class="gn404__draw" d="M140 330H112a22 22 0 0 1-22-22V196a26 26 0 0 1 52 0V330M460 330h28a22 22 0 0 0 22-22V196a26 26 0 0 0-52 0V330"/>
+<path class="gn404__draw" d="M140 330V264a14 14 0 0 1 14-14h132a14 14 0 0 1 14 14v66M300 330V264a14 14 0 0 1 14-14h132a14 14 0 0 1 14 14v66M112 330h376"/>
+</g>
+<g class="gn404__fade">
+<path d="M108 330h16l-4 22h-8zM476 330h16l-4 22h-8z" fill="#f6a12c"/>
+<path d="M60 353H540" stroke="#f1d1af" stroke-opacity=".35" stroke-width="1.2"/>
+<rect x="150" y="142" width="96" height="100" rx="18" fill="url(#gn404Cush)" stroke="#f1d1af" stroke-width="1.6"/>
+<rect x="354" y="142" width="96" height="100" rx="18" fill="url(#gn404Cush)" stroke="#f1d1af" stroke-width="1.6"/>
+<rect class="gn404__ghost" x="252" y="142" width="96" height="100" rx="18" fill="none" stroke="#f6a12c" stroke-opacity=".65" stroke-width="1.4" stroke-dasharray="6 10"/>
+<g font-family="'KyivType Sans',Manrope,system-ui,sans-serif" font-weight="500" font-size="64" text-anchor="middle" fill="#f1d1af"><text x="198" y="215">4</text><text x="402" y="215">4</text></g>
+<g class="gn404__zero"><g transform="translate(262 168)"><rect width="96" height="100" rx="18" fill="url(#gn404Cush)" stroke="#f6a12c" stroke-width="1.8"/><text x="48" y="73" text-anchor="middle" font-family="'KyivType Sans',Manrope,system-ui,sans-serif" font-weight="500" font-size="64" fill="#f6a12c">0</text><path d="M14 10c4 3 8 3 12 0M70 10c4 3 8 3 12 0" stroke="#f1d1af" stroke-opacity=".35" stroke-width="1.2" fill="none" stroke-linecap="round"/></g></g>
+<g class="gn404__note"><path d="M340 160 L388 104 H452" fill="none" stroke="#aaa49c" stroke-width="1" stroke-dasharray="3 4"/>
+<circle cx="340" cy="160" r="3" fill="#aaa49c"/>
+<text x="456" y="100" fill="#aaa49c" font-family="Manrope,system-ui,sans-serif" font-size="12" font-weight="700">поз. 0 — з’їхала</text>
+<text x="456" y="116" fill="#aaa49c" font-family="Manrope,system-ui,sans-serif" font-size="11">сторінку не знайдено</text></g>
+<text x="24" y="398" fill="#aaa49c" font-family="Manrope,system-ui,sans-serif" font-size="11" letter-spacing=".08em">М 1:404 · ФРОНТ</text>
+</g>
+<g class="gn404__tb gn404__fade" font-family="Manrope,system-ui,sans-serif">
+<rect x="346" y="364" width="236" height="44" fill="#121213" stroke="#f1d1af" stroke-opacity=".4"/>
+<path d="M346 386H582M474 364V408" stroke="#f1d1af" stroke-opacity=".3"/>
+<text x="354" y="379" fill="#f6a12c" font-size="10.5" font-weight="800" letter-spacing=".08em">КРЕСЛЕННЯ № 404</text>
+<text x="482" y="379" fill="#ece7df" font-size="10.5">Виріб: сторінка</text>
+<text x="354" y="401" fill="#aaa49c" font-size="10.5">Горгани · Коломия</text>
+<text x="482" y="401" fill="#aaa49c" font-size="10.5">Статус: немає</text>
+</g>
+<g class="gn404__pencil"><g transform="translate(40 24) rotate(18)"><rect width="78" height="10" rx="2" fill="#f6a12c"/><rect x="62" width="16" height="10" fill="#d47a12"/><path d="M0 0L-14 5L0 10Z" fill="#f1d1af"/><path d="M-9 3.2L-14 5L-9 6.8Z" fill="#252527"/></g></g>
+</svg>`;
+
 export function notFound({ cats }) {
-  const body = `<section class="section not-found"><div class="container stack" style="--stack:1.25rem;justify-items:center;display:grid">
-    <span class="eyebrow">Помилка 404</span>
-    <h1 class="h1">Такої сторінки <em>немає</em></h1>
-    <p class="lead" style="margin-inline:auto">Можливо, її перемістили. Перейдіть до каталогу або напишіть нам — допоможемо знайти потрібне.</p>
-    <div class="flex" style="justify-content:center"><a class="btn btn--primary btn--lg" href="${link('/catalog')}">До каталогу${arrow()}</a><a class="btn btn--ghost btn--lg" href="${link('/')}">На головну</a></div>
-    <div class="nf-cats">${cats.map((c) => `<a class="dd-card" href="${link(c.href)}">${img(c.img, { sizes: '(min-width: 900px) 220px, 45vw', alt: '' })}<div><b>${esc(c.title)}</b><span>${esc(c.meta)}</span></div></a>`).join('')}</div>
-    <p class="muted small">Або напишіть нам — підкажемо: ${SITE.hoursShort}</p>
-    ${messengers()}
-  </div></section>`;
+  const extra = [
+    ['/dizayn-inter-ieru', "Дизайн інтер'єру", 'swatch'],
+    ['/about-us', 'Про фабрику', 'factory'],
+    ['/blog/', 'Блог', 'feather'],
+    ['/contacts', 'Контакти', 'pin'],
+  ];
+  const body = `<style>${NF_CSS}</style>
+<section class="gn404" aria-labelledby="gn404-t"><div class="container">
+  <div class="gn404__grid">
+    <div class="gn404__text">
+      <span class="eyebrow">Помилка 404</span>
+      <h1 class="h1" id="gn404-t">Такої сторінки немає <em>навіть на кресленні</em></h1>
+      <p class="lead">Схоже, сторінку перемістили або в адресі закралася помилка. Зате дивани, ліжка й крісла на місці, а будь-яку модель ми виготовимо під ваші розміри.</p>
+      <div class="gn404__cta"><a class="btn btn--primary btn--lg" href="${link('/')}">На головну${arrow()}</a><a class="btn btn--ghost btn--lg" href="${link('/catalog')}">Каталог меблів</a></div>
+      <p class="gn404__call">${icon('phone')}<span>Підкажемо телефоном:</span><a href="tel:${SITE.phone}">${SITE.phoneView}</a><span class="gn404__hours">${SITE.hoursShort}</span></p>
+      ${messengers()}
+    </div>
+    <div class="gn404__art"><div class="gn404__sheet">${NF_ART}</div></div>
+  </div>
+  <div class="gn404__more">
+    <p class="gn404__label">Каталог фабрики</p>
+    <div class="nf-cats">${cats.map((c) => `<a class="dd-card" href="${link(c.href)}">${img(c.img, { sizes: '(min-width: 900px) 300px, 45vw', alt: '' })}<div><b>${esc(c.title)}</b><span>${esc(c.meta)}</span></div></a>`).join('')}</div>
+    <nav class="gn404__links" aria-label="Інші розділи">${extra.map(([h, t, i]) => `<a href="${link(h)}">${icon(i)}${esc(t)}</a>`).join('')}</nav>
+  </div>
+</div></section>`;
   return { title: 'Сторінку не знайдено | Горгани', description: 'Сторінку не знайдено. Перейдіть до каталогу меблів Горгани.', canonical: '/404', active: '', body, cats, robots: 'noindex' };
 }
